@@ -10,5 +10,4 @@ public interface IBookingRepository
     void AddBooking(Booking booking, List<RoomToBooking> rooms);
     void UpdateBooking(Booking booking);
     void CancelBooking(int id);
-
 }

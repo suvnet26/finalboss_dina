@@ -2,7 +2,7 @@ using Hotell.Core.Models;
 
 namespace Hotell.Core.Interface;
 
-public interface ICustomerRepoitory
+public interface ICustomerRepository
 {
     List<Customer> GetAllCustomers();
     Customer? GetCustomerById(int id);
