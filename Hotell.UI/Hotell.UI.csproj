@@ -3,7 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Hotell.Core\Hotell.Core.csproj" />
     <ProjectReference Include="..\Hotell.Data\Hotell.Data.csproj" />
-  </ItemGroup>
+    </ItemGroup>
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
