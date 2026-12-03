@@ -3,7 +3,17 @@
   <ItemGroup>
     <ProjectReference Include="..\Hotell.Core\Hotell.Core.csproj" />
     <ProjectReference Include="..\Hotell.Data\Hotell.Data.csproj" />
-    </ItemGroup>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="appsettings.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>

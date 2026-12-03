@@ -1,24 +1,20 @@
 ﻿using Hotell.Data.Database;
-using MySqlConnector;
+using Microsoft.Extensions.Configuration;
 
-string? password = Environment.GetEnvironmentVariable("HOTELL_DB_PASSWORD");
+var configuration = new ConfigurationBuilder()
+    .SetBasePath(AppContext.BaseDirectory)
+    .AddJsonFile("appsettings.json")
+    .Build();
 
-if (string.IsNullOrEmpty(password))
+string? connectionString = configuration.GetConnectionString("Default");
+
+if (string.IsNullOrEmpty(connectionString))
 {
-    Console.WriteLine("Databasens lösenord saknas.");
+    Console.WriteLine("Anslutningssträngen saknas.");
     return;
 }
 
-var connectionString = new MySqlConnectionStringBuilder
-{
-    Server = "comet-direct.usbx.me",
-    Port = 17815,
-    Database = "yh_dina_Hotellsystem",
-    UserID = "yh_dina",
-    Password = password
-};
-
-var database = new DatabaseConnection(connectionString.ConnectionString);
+var database = new DatabaseConnection(connectionString);
 
 try
 {
