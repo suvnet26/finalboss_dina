@@ -1,5 +1,6 @@
 ﻿using Hotell.Data.Database;
 using Hotell.Data.Repositories;
+using Hotell.UI.Menus;
 using Microsoft.Extensions.Configuration;
 
 var configuration = new ConfigurationBuilder()
@@ -17,31 +18,82 @@ if (string.IsNullOrEmpty(connectionString))
 
 var database = new DatabaseConnection(connectionString);
 
-try
-{
-    var roomRepository = new RoomRepository(database);
-    var roomTypeRepository = new RoomTypeRepository(database);
-    var customerRepository = new CustomerRepository(database);
-    var staffRepository = new StaffRepository(database);
-    var bookingRepository = new BookingRepository(database);
-    var reviewRepository = new ReviewRepository(database);
-    var serviceRepository = new ServiceRepository(database);
-    var serviceBookingRepository = new ServiceBookingRepository(database);
+var roomRepository = new RoomRepository(database);
+var roomTypeRepository = new RoomTypeRepository(database);
+var customerRepository = new CustomerRepository(database);
+var staffRepository = new StaffRepository(database);
+var bookingRepository = new BookingRepository(database);
+var reviewRepository = new ReviewRepository(database);
+var serviceRepository = new ServiceRepository(database);
+var serviceBookingRepository = new ServiceBookingRepository(database);
 
-    Console.WriteLine("Test av repositories");
-    Console.WriteLine("-------------------------");
+var roomMenu = new RoomMenu(roomRepository);
 
-    Console.WriteLine($"Rum: {roomRepository.GetAllRooms().Count}");
-    Console.WriteLine($"Rumstyper: {roomTypeRepository.GetAllRoomTypes().Count}");
-    Console.WriteLine($"Kunder: {customerRepository.GetAllCustomers().Count}");
-    Console.WriteLine($"Personal: {staffRepository.GetAllStaff().Count}");
-    Console.WriteLine($"Bokningar: {bookingRepository.GetAllBookings().Count}");
-    Console.WriteLine($"Recensioner: {reviewRepository.GetAllReviews().Count}");
-    Console.WriteLine($"Tjänster: {serviceRepository.GetAllServices().Count}");
-    Console.WriteLine($"Tjänstebokningar: {serviceBookingRepository.GetAllServiceBookings().Count}");
-}
-catch (Exception ex)
+bool running = true;
+
+while (running)
 {
-    Console.WriteLine("Ett fel uppstod.");
-    Console.WriteLine(ex.Message);
+    Console.Clear();
+
+    Console.WriteLine("==============================");
+    Console.WriteLine("        HOTELLSYSTEM");
+    Console.WriteLine("==============================");
+    Console.WriteLine("1. Hantera rum");
+    Console.WriteLine("2. Hantera kunder");
+    Console.WriteLine("3. Hantera bokningar");
+    Console.WriteLine("4. Checka in");
+    Console.WriteLine("5. Checka ut");
+    Console.WriteLine("6. Hantera recensioner");
+    Console.WriteLine("7. Hantera tjänster");
+    Console.WriteLine("0. Avsluta");
+    Console.WriteLine("==============================");
+    Console.Write("Välj ett alternativ: ");
+
+    string? choice = Console.ReadLine();
+
+    switch (choice)
+    {
+        case "1":
+            roomMenu.Show();
+            continue;
+
+        case "2":
+            Console.WriteLine("Hantera kunder");
+            break;
+
+        case "3":
+            Console.WriteLine("Hantera bokningar");
+            break;
+
+        case "4":
+            Console.WriteLine("Checka in");
+            break;
+
+        case "5":
+            Console.WriteLine("Checka ut");
+            break;
+
+        case "6":
+            Console.WriteLine("Hantera recensioner");
+            break;
+
+        case "7":
+            Console.WriteLine("Hantera tjänster");
+            break;
+
+        case "0":
+            running = false;
+            Console.WriteLine("Programmet avslutas.");
+            break;
+
+        default:
+            Console.WriteLine("Fel val, försök igen.");
+            break;
+    }
+
+    if (running)
+    {
+        Console.WriteLine("\nTryck på Enter för att fortsätta.");
+        Console.ReadLine();
+    }
 }
