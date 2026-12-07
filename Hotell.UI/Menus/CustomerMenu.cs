@@ -36,7 +36,7 @@ public class CustomerMenu
                     break;
 
                 case "2":
-                    Console.WriteLine("Lägg till kund");
+                    AddCustomer();
                     break;
 
                 case "3":
@@ -77,6 +77,42 @@ public class CustomerMenu
                 $"Namn: {customer.Name} | " +
                 $"Telefon: {customer.PhoneNumber} | " +
                 $"E-post: {customer.Email}");
+        }
+    }
+
+    private void AddCustomer()
+    {
+        Console.Write("Ange namn: ");
+        string? name = Console.ReadLine();
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            Console.WriteLine("Du måste ange ett namn.");
+            return;
+        }
+
+        Console.Write("Ange telefonnummer: ");
+        string? phoneNumber = Console.ReadLine();
+
+        Console.Write("Ange e-post: ");
+        string? email = Console.ReadLine();
+
+        var customer = new Customer
+        {
+            Name = name,
+            PhoneNumber = phoneNumber,
+            Email = email
+        };
+
+        try
+        {
+            _customerRepository.AddCustomer(customer);
+            Console.WriteLine("Kunden har lagts till.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Det gick inte att lägga till kunden.");
+            Console.WriteLine(ex.Message);
         }
     }
 }
