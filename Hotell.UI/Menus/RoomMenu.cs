@@ -1,4 +1,5 @@
 using Hotell.Core.Interface;
+using Hotell.Core.Models;
 
 namespace Hotell.UI.Menus;
 
@@ -34,15 +35,15 @@ public class RoomMenu
             switch (choice)
             {
                 case "1":
-                    Console.WriteLine("Visa alla rum");
+                    ShowRooms(_roomRepository.GetAllRooms());
                     break;
 
                 case "2":
-                    Console.WriteLine("Visa lediga rum");
+                    ShowRooms(_roomRepository.GetAvailableRooms());
                     break;
 
                 case "3":
-                    Console.WriteLine("Visa upptagna rum");
+                    ShowRooms(_roomRepository.GetOccupiedRooms());
                     break;
 
                 case "4":
@@ -71,6 +72,23 @@ public class RoomMenu
                 Console.WriteLine("Tryck på Enter för att fortsätta.");
                 Console.ReadLine();
             }
+        }
+    }
+
+    private void ShowRooms(List<Room> rooms)
+    {
+        if (rooms.Count == 0)
+        {
+            Console.WriteLine("Inga rum hittades.");
+            return;
+        }
+
+        foreach (var room in rooms)
+        {
+            Console.WriteLine(
+                $"Rum: {room.RoomNumber} | " +
+                $"Pris: {room.RoomPrice} kr | " +
+                $"Status: {(room.Status ? "Upptaget" : "Ledigt")}");
         }
     }
 }
