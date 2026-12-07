@@ -51,7 +51,7 @@ public class RoomMenu
                     break;
 
                 case "5":
-                    Console.WriteLine("Ändra rum");
+                    UpdateRoom();
                     break;
 
                 case "6":
@@ -140,6 +140,73 @@ public class RoomMenu
         catch (Exception)
         {
             Console.WriteLine("Det gick inte att lägga till rummet.");
+        }
+    }
+
+    private void UpdateRoom()
+    {
+        var rooms = _roomRepository.GetAllRooms();
+
+        ShowRooms(rooms);
+
+        Console.Write("Ange rumsnummer som du vill ändra: ");
+
+        if (!int.TryParse(Console.ReadLine(), out int roomNumber))
+        {
+            Console.WriteLine("Fel rumsnummer.");
+            return;
+        }
+
+        Room? room = rooms.Find(r => r.RoomNumber == roomNumber);
+
+        if (room == null)
+        {
+            Console.WriteLine("Rummet finns inte.");
+            return;
+        }
+
+        Console.Write("Ange nytt rumsnummer: ");
+
+        if (!int.TryParse(Console.ReadLine(), out int newRoomNumber)
+            || newRoomNumber <= 0)
+        {
+            Console.WriteLine("Fel rumsnummer.");
+            return;
+        }
+
+        Console.Write("Ange nytt pris per natt: ");
+
+        if (!decimal.TryParse(Console.ReadLine(), out decimal price)
+            || price <= 0)
+        {
+            Console.WriteLine("Fel pris.");
+            return;
+        }
+
+        Console.WriteLine("1. Enkelrum");
+        Console.WriteLine("2. Dubbelrum");
+        Console.WriteLine("3. Familjerum");
+        Console.Write("Välj rumstyp: ");
+
+        if (!int.TryParse(Console.ReadLine(), out int roomTypeId)
+            || roomTypeId < 1 || roomTypeId > 3)
+        {
+            Console.WriteLine("Fel rumstyp.");
+            return;
+        }
+
+        room.RoomNumber = newRoomNumber;
+        room.RoomPrice = price;
+        room.RoomTypeId = roomTypeId;
+
+        try
+        {
+            _roomRepository.UpdateRoom(room);
+            Console.WriteLine("Rummet har uppdaterats.");
+        }
+        catch (Exception)
+        {
+            Console.WriteLine("Det gick inte att ändra rummet.");
         }
     }
 }
