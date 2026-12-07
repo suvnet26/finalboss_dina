@@ -47,7 +47,7 @@ public class RoomMenu
                     break;
 
                 case "4":
-                    Console.WriteLine("Lägg till rum");
+                    AddRoom();
                     break;
 
                 case "5":
@@ -89,6 +89,57 @@ public class RoomMenu
                 $"Rum: {room.RoomNumber} | " +
                 $"Pris: {room.RoomPrice} kr | " +
                 $"Status: {(room.Status ? "Upptaget" : "Ledigt")}");
+        }
+    }
+
+    private void AddRoom()
+    {
+        Console.Write("Ange rumsnummer: ");
+
+        if (!int.TryParse(Console.ReadLine(), out int roomNumber)
+            || roomNumber <= 0)
+        {
+            Console.WriteLine("Fel rumsnummer.");
+            return;
+        }
+
+        Console.Write("Ange pris per natt: ");
+
+        if (!decimal.TryParse(Console.ReadLine(), out decimal price)
+            || price <= 0)
+        {
+            Console.WriteLine("Fel pris.");
+            return;
+        }
+
+        Console.WriteLine("1. Enkelrum");
+        Console.WriteLine("2. Dubbelrum");
+        Console.WriteLine("3. Familjerum");
+        Console.Write("Välj rumstyp: ");
+
+        if (!int.TryParse(Console.ReadLine(), out int roomTypeId)
+            || roomTypeId < 1 || roomTypeId > 3)
+        {
+            Console.WriteLine("Fel rumstyp.");
+            return;
+        }
+
+        var room = new Room
+        {
+            RoomNumber = roomNumber,
+            RoomPrice = price,
+            RoomTypeId = roomTypeId,
+            Status = false
+        };
+
+        try
+        {
+            _roomRepository.AddRoom(room);
+            Console.WriteLine("Rummet har lagts till.");
+        }
+        catch (Exception)
+        {
+            Console.WriteLine("Det gick inte att lägga till rummet.");
         }
     }
 }
