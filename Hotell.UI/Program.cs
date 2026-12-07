@@ -29,6 +29,7 @@ var serviceBookingRepository = new ServiceBookingRepository(database);
 
 var roomMenu = new RoomMenu(roomRepository);
 var customerMenu = new CustomerMenu(customerRepository);
+var bookingMenu = new BookingMenu(bookingRepository);
 
 bool running = true;
 
@@ -63,8 +64,8 @@ while (running)
             continue;
 
         case "3":
-            Console.WriteLine("Hantera bokningar");
-            break;
+            bookingMenu.Show();
+            continue;
 
         case "4":
             Console.WriteLine("Checka in");
