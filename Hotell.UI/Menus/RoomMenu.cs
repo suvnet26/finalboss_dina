@@ -55,7 +55,7 @@ public class RoomMenu
                     break;
 
                 case "6":
-                    Console.WriteLine("Ta bort rum");
+                    DeleteRoom();
                     break;
 
                 case "0":
@@ -207,6 +207,53 @@ public class RoomMenu
         catch (Exception)
         {
             Console.WriteLine("Det gick inte att ändra rummet.");
+        }
+    }
+
+    private void DeleteRoom()
+    {
+        var rooms = _roomRepository.GetAllRooms();
+
+        ShowRooms(rooms);
+
+        Console.Write("Ange rumsnummer som du vill ta bort: ");
+
+        if (!int.TryParse(Console.ReadLine(), out int roomNumber))
+        {
+            Console.WriteLine("Fel rumsnummer.");
+            return;
+        }
+
+        Room? room = rooms.Find(r => r.RoomNumber == roomNumber);
+
+        if (room == null)
+        {
+            Console.WriteLine("Rummet finns inte.");
+            return;
+        }
+
+        if (room.Status)
+        {
+            Console.WriteLine("Rummet är upptaget och kan inte tas bort.");
+            return;
+        }
+
+        Console.Write("Vill du ta bort rummet? (j/n): ");
+
+        if (Console.ReadLine()?.ToLower() != "j")
+        {
+            Console.WriteLine("Rummet har inte tagits bort.");
+            return;
+        }
+
+        try
+        {
+            _roomRepository.DeleteRoom(room.Id);
+            Console.WriteLine("Rummet har tagits bort.");
+        }
+        catch (Exception)
+        {
+            Console.WriteLine("Det gick inte att ta bort rummet.");
         }
     }
 }

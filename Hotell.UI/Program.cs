@@ -28,6 +28,7 @@ var serviceRepository = new ServiceRepository(database);
 var serviceBookingRepository = new ServiceBookingRepository(database);
 
 var roomMenu = new RoomMenu(roomRepository);
+var customerMenu = new CustomerMenu(customerRepository);
 
 bool running = true;
 
@@ -58,8 +59,8 @@ while (running)
             continue;
 
         case "2":
-            Console.WriteLine("Hantera kunder");
-            break;
+            customerMenu.Show();
+            continue;
 
         case "3":
             Console.WriteLine("Hantera bokningar");
@@ -93,7 +94,7 @@ while (running)
 
     if (running)
     {
-        Console.WriteLine("\nTryck på Enter för att fortsätta.");
+        Console.WriteLine("Tryck på Enter för att fortsätta.");
         Console.ReadLine();
     }
 }
