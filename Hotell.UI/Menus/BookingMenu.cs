@@ -1,11 +1,13 @@
 using Hotell.Core.Interface;
 using Hotell.Core.Models;
+using Hotell.Core.Services;
 
 namespace Hotell.UI.Menus;
 
 public class BookingMenu
 {
     private readonly IBookingRepository _bookingRepository;
+    private readonly BookingService _bookingService = new BookingService();
 
     public BookingMenu(IBookingRepository bookingRepository)
     {
@@ -38,7 +40,7 @@ public class BookingMenu
                     break;
 
                 case "2":
-                    Console.WriteLine("Visa lediga rum");
+                    ShowAvailableRooms();
                     break;
 
                 case "3":
@@ -88,6 +90,51 @@ public class BookingMenu
                 $"Totalpris: {booking.TotalPrice} kr | " +
                 $"Betald: {(booking.Paid ? "Ja" : "Nej")} | " +
                 $"Avbokad: {(booking.Cancelled ? "Ja" : "Nej")}");
+        }
+    }
+
+    private void ShowAvailableRooms()
+    {
+        Console.Write("Ange incheckningsdatum (ÅÅÅÅ-MM-DD): ");
+
+        if (!DateTime.TryParse(Console.ReadLine(), out DateTime checkIn))
+        {
+            Console.WriteLine("Felaktigt datum.");
+            return;
+        }
+
+        Console.Write("Ange utcheckningsdatum (ÅÅÅÅ-MM-DD): ");
+
+        if (!DateTime.TryParse(Console.ReadLine(), out DateTime checkOut))
+        {
+            Console.WriteLine("Felaktigt datum.");
+            return;
+        }
+
+        checkIn = checkIn.Date.AddHours(14);
+        checkOut = checkOut.Date.AddHours(11);
+
+        if (!_bookingService.IsValidBookingDates(checkIn, checkOut))
+        {
+            Console.WriteLine("Utcheckningsdatum måste vara efter incheckningsdatum.");
+            return;
+        }
+
+        var rooms = _bookingRepository.GetAvailableRooms(checkIn, checkOut);
+
+        if (rooms.Count == 0)
+        {
+            Console.WriteLine("Inga lediga rum hittades.");
+            return;
+        }
+
+        Console.WriteLine("=== Lediga rum ===");
+
+        foreach (var room in rooms)
+        {
+            Console.WriteLine(
+                $"Rum: {room.RoomNumber} | " +
+                $"Pris per natt: {room.RoomPrice} kr");
         }
     }
 }
