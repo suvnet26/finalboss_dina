@@ -40,7 +40,7 @@ public class CustomerMenu
                     break;
 
                 case "3":
-                    Console.WriteLine("Ändra kund");
+                    UpdateCustomer();
                     break;
 
                 case "0":
@@ -112,6 +112,57 @@ public class CustomerMenu
         catch (Exception ex)
         {
             Console.WriteLine("Det gick inte att lägga till kunden.");
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    private void UpdateCustomer()
+    {
+        ShowCustomers();
+
+        Console.Write("Ange kundens Id: ");
+
+        if (!int.TryParse(Console.ReadLine(), out int id))
+        {
+            Console.WriteLine("Felaktigt Id.");
+            return;
+        }
+
+        var customer = _customerRepository.GetCustomerById(id);
+
+        if (customer == null)
+        {
+            Console.WriteLine("Kunden hittades inte.");
+            return;
+        }
+
+        Console.Write("Ange nytt namn: ");
+        string? name = Console.ReadLine();
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            Console.WriteLine("Du måste ange ett namn.");
+            return;
+        }
+
+        Console.Write("Ange nytt telefonnummer: ");
+        string? phoneNumber = Console.ReadLine();
+
+        Console.Write("Ange ny e-post: ");
+        string? email = Console.ReadLine();
+
+        customer.Name = name;
+        customer.PhoneNumber = phoneNumber;
+        customer.Email = email;
+
+        try
+        {
+            _customerRepository.UpdateCustomer(customer);
+            Console.WriteLine("Kundens uppgifter har uppdaterats.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Det gick inte att uppdatera kunden.");
             Console.WriteLine(ex.Message);
         }
     }
