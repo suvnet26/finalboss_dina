@@ -44,7 +44,7 @@ public class ServiceMenu
                     break;
 
                 case "2":
-                    Console.WriteLine("Visa bokade tjänster");
+                    ShowServiceBookings();
                     break;
 
                 case "3":
@@ -90,6 +90,36 @@ public class ServiceMenu
                 $"Pris: {service.Price} kr | " +
                 $"Tid: {service.DurationMinutes} minuter | " +
                 $"Beskrivning: {service.Description}");
+        }
+    }
+
+    private void ShowServiceBookings()
+    {
+        var serviceBookings =
+            _serviceBookingRepository.GetAllServiceBookings();
+
+        if (serviceBookings.Count == 0)
+        {
+            Console.WriteLine("Inga bokade tjänster hittades.");
+            return;
+        }
+
+        foreach (var serviceBooking in serviceBookings)
+        {
+            var service = _serviceRepository.GetServiceById(
+                serviceBooking.ServiceId);
+
+            var booking = _bookingRepository.GetBookingById(
+                serviceBooking.BookingId);
+
+            Console.WriteLine(
+                $"Id: {serviceBooking.Id} | " +
+                $"Bokningskod: {booking?.BookingCode} | " +
+                $"Tjänst: {service?.Name} | " +
+                $"Pris: {service?.Price} kr | " +
+                $"Start: {serviceBooking.StartTime:yyyy-MM-dd HH:mm} | " +
+                $"Slut: {serviceBooking.EndTime:yyyy-MM-dd HH:mm} | " +
+                $"Avbokad: {(serviceBooking.Cancelled || booking?.Cancelled == true ? "Ja" : "Nej")}");
         }
     }
 }
