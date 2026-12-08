@@ -29,7 +29,11 @@ var serviceBookingRepository = new ServiceBookingRepository(database);
 
 var roomMenu = new RoomMenu(roomRepository);
 var customerMenu = new CustomerMenu(customerRepository);
-var bookingMenu = new BookingMenu(bookingRepository);
+
+var bookingMenu = new BookingMenu(
+    bookingRepository,
+    customerRepository,
+    staffRepository);
 
 bool running = true;
 

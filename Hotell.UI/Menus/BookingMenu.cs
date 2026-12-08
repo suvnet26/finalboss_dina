@@ -7,11 +7,18 @@ namespace Hotell.UI.Menus;
 public class BookingMenu
 {
     private readonly IBookingRepository _bookingRepository;
+    private readonly ICustomerRepository _customerRepository;
+    private readonly IStaffRepository _staffRepository;
     private readonly BookingService _bookingService = new BookingService();
 
-    public BookingMenu(IBookingRepository bookingRepository)
+    public BookingMenu(
+        IBookingRepository bookingRepository,
+        ICustomerRepository customerRepository,
+        IStaffRepository staffRepository)
     {
         _bookingRepository = bookingRepository;
+        _customerRepository = customerRepository;
+        _staffRepository = staffRepository;
     }
 
     public void Show()
@@ -44,7 +51,7 @@ public class BookingMenu
                     break;
 
                 case "3":
-                    Console.WriteLine("Skapa bokning");
+                    CreateBooking();
                     break;
 
                 case "4":
@@ -129,12 +136,193 @@ public class BookingMenu
         }
 
         Console.WriteLine("=== Lediga rum ===");
+        Console.WriteLine($"Antal lediga rum: {rooms.Count}");
 
         foreach (var room in rooms)
         {
             Console.WriteLine(
                 $"Rum: {room.RoomNumber} | " +
                 $"Pris per natt: {room.RoomPrice} kr");
+        }
+    }
+
+    private void CreateBooking()
+    {
+        Console.WriteLine("=== Skapa bokning ===");
+
+        var customers = _customerRepository.GetAllCustomers();
+
+        foreach (var customer in customers)
+        {
+            Console.WriteLine($"Id: {customer.Id} | Namn: {customer.Name}");
+        }
+
+        Console.Write("Ange kundens Id: ");
+
+        if (!int.TryParse(Console.ReadLine(), out int customerId))
+        {
+            Console.WriteLine("Felaktigt Id.");
+            return;
+        }
+
+        var selectedCustomer = _customerRepository.GetCustomerById(customerId);
+
+        if (selectedCustomer == null)
+        {
+            Console.WriteLine("Kunden hittades inte.");
+            return;
+        }
+
+        Console.Write("Ange incheckningsdatum (ÅÅÅÅ-MM-DD): ");
+
+        if (!DateTime.TryParse(Console.ReadLine(), out DateTime checkIn))
+        {
+            Console.WriteLine("Felaktigt datum.");
+            return;
+        }
+
+        Console.Write("Ange utcheckningsdatum (ÅÅÅÅ-MM-DD): ");
+
+        if (!DateTime.TryParse(Console.ReadLine(), out DateTime checkOut))
+        {
+            Console.WriteLine("Felaktigt datum.");
+            return;
+        }
+
+        checkIn = checkIn.Date.AddHours(14);
+        checkOut = checkOut.Date.AddHours(11);
+
+        if (checkIn.Date < DateTime.Today)
+        {
+            Console.WriteLine("Incheckningsdatum får inte vara i det förflutna.");
+            return;
+        }
+
+        if (!_bookingService.IsValidBookingDates(checkIn, checkOut))
+        {
+            Console.WriteLine("Utcheckningsdatum måste vara efter incheckningsdatum.");
+            return;
+        }
+
+        var rooms = _bookingRepository.GetAvailableRooms(checkIn, checkOut);
+
+        if (rooms.Count == 0)
+        {
+            Console.WriteLine("Inga lediga rum hittades.");
+            return;
+        }
+
+        Console.WriteLine("=== Lediga rum ===");
+
+        foreach (var room in rooms)
+        {
+            Console.WriteLine(
+                $"Rum: {room.RoomNumber} | " +
+                $"Pris per natt: {room.RoomPrice} kr");
+        }
+
+        Console.Write("Ange rumsnummer: ");
+
+        if (!int.TryParse(Console.ReadLine(), out int roomNumber))
+        {
+            Console.WriteLine("Felaktigt rumsnummer.");
+            return;
+        }
+
+        var selectedRoom = rooms.Find(r => r.RoomNumber == roomNumber);
+
+        if (selectedRoom == null)
+        {
+            Console.WriteLine("Rummet är inte tillgängligt.");
+            return;
+        }
+
+        Console.WriteLine("=== Personal ===");
+
+        var staff = _staffRepository.GetAllStaff();
+
+        foreach (var employee in staff)
+        {
+            Console.WriteLine($"Id: {employee.Id} | Namn: {employee.Name}");
+        }
+
+        Console.Write("Ange personalens Id: ");
+
+        if (!int.TryParse(Console.ReadLine(), out int staffId))
+        {
+            Console.WriteLine("Felaktigt Id.");
+            return;
+        }
+
+        if (_staffRepository.GetStaffById(staffId) == null)
+        {
+            Console.WriteLine("Personalen hittades inte.");
+            return;
+        }
+
+        Console.Write("Ange bokningskod: ");
+        string? bookingCode = Console.ReadLine();
+
+        if (string.IsNullOrWhiteSpace(bookingCode))
+        {
+            Console.WriteLine("Du måste ange en bokningskod.");
+            return;
+        }
+
+        decimal totalPrice = _bookingService.CalculateTotalPrice(
+            selectedRoom.RoomPrice, checkIn, checkOut);
+
+        var booking = new Booking
+        {
+            BookingCode = bookingCode,
+            TotalPrice = totalPrice,
+            Paid = false,
+            Cancelled = false,
+            CustomerId = customerId,
+            StaffId = staffId
+        };
+
+        var roomToBooking = new RoomToBooking
+        {
+            RoomId = selectedRoom.Id,
+            PlannedCheckInDate = checkIn,
+            PlannedCheckOutDate = checkOut,
+            ActualCheckInDate = null,
+            ActualCheckOutDate = null
+        };
+
+        Console.WriteLine($"Kund: {selectedCustomer.Name}");
+        Console.WriteLine($"Rum: {selectedRoom.RoomNumber}");
+        Console.WriteLine($"Totalpris: {totalPrice} kr");
+
+        Console.Write("Bekräfta bokningen (j/n): ");
+
+        if (Console.ReadLine()?.ToLower() != "j")
+        {
+            Console.WriteLine("Ingen bokning skapades.");
+            return;
+        }
+
+        try
+        {
+            var availableRooms = _bookingRepository.GetAvailableRooms(
+                checkIn, checkOut);
+
+            if (!availableRooms.Exists(r => r.Id == selectedRoom.Id))
+            {
+                Console.WriteLine("Rummet är inte längre tillgängligt.");
+                return;
+            }
+
+            _bookingRepository.AddBooking(
+                booking, new List<RoomToBooking> { roomToBooking });
+
+            Console.WriteLine("Bokningen har skapats.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Det gick inte att skapa bokningen.");
+            Console.WriteLine(ex.Message);
         }
     }
 }
