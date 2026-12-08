@@ -38,6 +38,10 @@ var bookingMenu = new BookingMenu(
 var checkInMenu = new CheckInMenu(bookingRepository);
 var checkOutMenu = new CheckOutMenu(bookingRepository);
 
+var reviewMenu = new ReviewMenu(
+    reviewRepository,
+    bookingRepository);
+
 bool running = true;
 
 while (running)
@@ -83,8 +87,8 @@ while (running)
             break;
 
         case "6":
-            Console.WriteLine("Hantera recensioner");
-            break;
+            reviewMenu.Show();
+            continue;
 
         case "7":
             Console.WriteLine("Hantera tjänster");

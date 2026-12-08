@@ -383,4 +383,31 @@ public class BookingRepository : IBookingRepository
             throw;
         }
     }
+
+    public List<Booking> GetCompletedBookings()
+    {
+        using var connection = _database.CreateConnection();
+
+        string sql = """
+            SELECT * FROM Booking
+            WHERE Cancelled = FALSE
+            AND EXISTS (
+                SELECT 1
+                FROM RoomToBooking
+                WHERE BookingId = Booking.Id
+            )
+            AND NOT EXISTS (
+                SELECT 1
+                FROM RoomToBooking
+                WHERE BookingId = Booking.Id
+                AND (
+                    ActualCheckInDate IS NULL
+                    OR ActualCheckOutDate IS NULL
+                )
+            )
+            ORDER BY BookingCode
+            """;
+
+        return connection.Query<Booking>(sql).ToList();
+    }
 }
