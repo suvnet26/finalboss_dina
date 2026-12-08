@@ -18,7 +18,11 @@ public class BookingRepository : IBookingRepository
     {
         using var connection = _database.CreateConnection();
 
-        string sql = "SELECT * FROM Booking ORDER BY BookingCode";
+        string sql = """
+            SELECT *
+            FROM Booking
+            ORDER BY BookingCode
+            """;
 
         return connection.Query<Booking>(sql).ToList();
     }
@@ -27,10 +31,15 @@ public class BookingRepository : IBookingRepository
     {
         using var connection = _database.CreateConnection();
 
-        string sql = "SELECT * FROM Booking WHERE Id = @Id";
+        string sql = """
+            SELECT *
+            FROM Booking
+            WHERE Id = @Id
+            """;
 
         return connection.QueryFirstOrDefault<Booking>(
-            sql, new { Id = id });
+            sql,
+            new { Id = id });
     }
 
     public List<Room> GetAvailableRooms(
@@ -39,11 +48,13 @@ public class BookingRepository : IBookingRepository
         using var connection = _database.CreateConnection();
 
         string sql = """
-            SELECT * FROM Room
+            SELECT *
+            FROM Room
             WHERE Id NOT IN (
                 SELECT RoomToBooking.RoomId
                 FROM RoomToBooking
-                JOIN Booking ON RoomToBooking.BookingId = Booking.Id
+                JOIN Booking
+                    ON RoomToBooking.BookingId = Booking.Id
                 WHERE Booking.Cancelled = FALSE
                 AND RoomToBooking.PlannedCheckInDate < @CheckOut
                 AND RoomToBooking.PlannedCheckOutDate > @CheckIn
@@ -71,35 +82,65 @@ public class BookingRepository : IBookingRepository
 
         try
         {
-            string sql = """
+            string bookingSql = """
                 INSERT INTO Booking
-                (BookingCode, TotalPrice, Paid, Cancelled, CustomerId, StaffId)
+                (
+                    BookingCode,
+                    TotalPrice,
+                    Paid,
+                    Cancelled,
+                    CustomerId,
+                    StaffId
+                )
                 VALUES
-                (@BookingCode, @TotalPrice, @Paid, @Cancelled, @CustomerId, @StaffId)
+                (
+                    @BookingCode,
+                    @TotalPrice,
+                    @Paid,
+                    @Cancelled,
+                    @CustomerId,
+                    @StaffId
+                )
                 """;
 
-            connection.Execute(sql, booking, transaction);
+            connection.Execute(
+                bookingSql,
+                booking,
+                transaction);
 
             int bookingId = connection.QuerySingle<int>(
                 "SELECT LAST_INSERT_ID()",
                 transaction: transaction);
 
+            string roomSql = """
+                INSERT INTO RoomToBooking
+                (
+                    PlannedCheckInDate,
+                    PlannedCheckOutDate,
+                    ActualCheckInDate,
+                    ActualCheckOutDate,
+                    RoomId,
+                    BookingId
+                )
+                VALUES
+                (
+                    @PlannedCheckInDate,
+                    @PlannedCheckOutDate,
+                    @ActualCheckInDate,
+                    @ActualCheckOutDate,
+                    @RoomId,
+                    @BookingId
+                )
+                """;
+
             foreach (var room in rooms)
             {
                 room.BookingId = bookingId;
 
-                string roomSql = """
-                    INSERT INTO RoomToBooking
-                    (PlannedCheckInDate, PlannedCheckOutDate,
-                     ActualCheckInDate, ActualCheckOutDate,
-                     RoomId, BookingId)
-                    VALUES
-                    (@PlannedCheckInDate, @PlannedCheckOutDate,
-                     @ActualCheckInDate, @ActualCheckOutDate,
-                     @RoomId, @BookingId)
-                    """;
-
-                connection.Execute(roomSql, room, transaction);
+                connection.Execute(
+                    roomSql,
+                    room,
+                    transaction);
             }
 
             transaction.Commit();
@@ -148,7 +189,8 @@ public class BookingRepository : IBookingRepository
             """;
 
         int affectedRows = connection.Execute(
-            sql, new { Id = id });
+            sql,
+            new { Id = id });
 
         if (affectedRows == 0)
         {
@@ -168,7 +210,8 @@ public class BookingRepository : IBookingRepository
         try
         {
             string bookingSql = """
-                SELECT * FROM Booking
+                SELECT *
+                FROM Booking
                 WHERE Id = @BookingId
                 FOR UPDATE
                 """;
@@ -191,7 +234,8 @@ public class BookingRepository : IBookingRepository
             }
 
             string roomsSql = """
-                SELECT * FROM RoomToBooking
+                SELECT *
+                FROM RoomToBooking
                 WHERE BookingId = @BookingId
                 """;
 
@@ -216,7 +260,7 @@ public class BookingRepository : IBookingRepository
                         "Gästen har redan checkat in tidigare.");
                 }
 
-                if (checkInDate.Date < room.PlannedCheckInDate.Date ||
+                if (checkInDate < room.PlannedCheckInDate.Date ||
                     checkInDate >= room.PlannedCheckOutDate)
                 {
                     throw new InvalidOperationException(
@@ -279,7 +323,8 @@ public class BookingRepository : IBookingRepository
         try
         {
             string bookingSql = """
-                SELECT * FROM Booking
+                SELECT *
+                FROM Booking
                 WHERE Id = @BookingId
                 FOR UPDATE
                 """;
@@ -302,7 +347,8 @@ public class BookingRepository : IBookingRepository
             }
 
             string roomsSql = """
-                SELECT * FROM RoomToBooking
+                SELECT *
+                FROM RoomToBooking
                 WHERE BookingId = @BookingId
                 """;
 
@@ -389,7 +435,8 @@ public class BookingRepository : IBookingRepository
         using var connection = _database.CreateConnection();
 
         string sql = """
-            SELECT * FROM Booking
+            SELECT *
+            FROM Booking
             WHERE Cancelled = FALSE
             AND EXISTS (
                 SELECT 1
@@ -409,5 +456,20 @@ public class BookingRepository : IBookingRepository
             """;
 
         return connection.Query<Booking>(sql).ToList();
+    }
+
+    public List<RoomToBooking> GetRoomsByBookingId(int bookingId)
+    {
+        using var connection = _database.CreateConnection();
+
+        string sql = """
+            SELECT *
+            FROM RoomToBooking
+            WHERE BookingId = @BookingId
+            """;
+
+        return connection.Query<RoomToBooking>(
+            sql,
+            new { BookingId = bookingId }).ToList();
     }
 }

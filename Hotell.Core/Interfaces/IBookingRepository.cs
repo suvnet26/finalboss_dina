@@ -23,4 +23,6 @@ public interface IBookingRepository
     void CheckOut(int bookingId);
 
     List<Booking> GetCompletedBookings();
+
+    List<RoomToBooking> GetRoomsByBookingId(int bookingId);
 }
