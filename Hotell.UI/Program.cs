@@ -36,6 +36,7 @@ var bookingMenu = new BookingMenu(
     staffRepository);
 
 var checkInMenu = new CheckInMenu(bookingRepository);
+var checkOutMenu = new CheckOutMenu(bookingRepository);
 
 bool running = true;
 
@@ -78,7 +79,7 @@ while (running)
             break;
 
         case "5":
-            Console.WriteLine("Checka ut");
+            checkOutMenu.Show();
             break;
 
         case "6":

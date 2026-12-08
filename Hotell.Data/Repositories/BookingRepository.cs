@@ -267,4 +267,120 @@ public class BookingRepository : IBookingRepository
             throw;
         }
     }
+
+    public void CheckOut(int bookingId)
+    {
+        using var connection = _database.CreateConnection();
+
+        connection.Open();
+
+        using var transaction = connection.BeginTransaction();
+
+        try
+        {
+            string bookingSql = """
+                SELECT * FROM Booking
+                WHERE Id = @BookingId
+                FOR UPDATE
+                """;
+
+            var booking = connection.QueryFirstOrDefault<Booking>(
+                bookingSql,
+                new { BookingId = bookingId },
+                transaction);
+
+            if (booking == null)
+            {
+                throw new InvalidOperationException(
+                    "Bokningen hittades inte.");
+            }
+
+            if (booking.Cancelled)
+            {
+                throw new InvalidOperationException(
+                    "Bokningen är avbokad.");
+            }
+
+            string roomsSql = """
+                SELECT * FROM RoomToBooking
+                WHERE BookingId = @BookingId
+                """;
+
+            var rooms = connection.Query<RoomToBooking>(
+                roomsSql,
+                new { BookingId = bookingId },
+                transaction).ToList();
+
+            if (rooms.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    "Inga rum hittades för bokningen.");
+            }
+
+            DateTime checkOutDate = DateTime.Now;
+
+            foreach (var room in rooms)
+            {
+                if (room.ActualCheckInDate == null)
+                {
+                    throw new InvalidOperationException(
+                        "Gästen har inte checkat in.");
+                }
+
+                if (room.ActualCheckOutDate != null)
+                {
+                    throw new InvalidOperationException(
+                        "Gästen har redan checkat ut.");
+                }
+
+                if (checkOutDate < room.ActualCheckInDate.Value)
+                {
+                    throw new InvalidOperationException(
+                        "Utcheckning kan inte göras före incheckning.");
+                }
+
+                string checkOutSql = """
+                    UPDATE RoomToBooking
+                    SET ActualCheckOutDate = @CheckOutDate
+                    WHERE BookingId = @BookingId
+                    AND RoomId = @RoomId
+                    """;
+
+                connection.Execute(
+                    checkOutSql,
+                    new
+                    {
+                        CheckOutDate = checkOutDate,
+                        BookingId = bookingId,
+                        RoomId = room.RoomId
+                    },
+                    transaction);
+
+                string updateRoomSql = """
+                    UPDATE Room
+                    SET Status = FALSE
+                    WHERE Id = @RoomId
+                    AND Status = TRUE
+                    """;
+
+                int affectedRows = connection.Execute(
+                    updateRoomSql,
+                    new { RoomId = room.RoomId },
+                    transaction);
+
+                if (affectedRows == 0)
+                {
+                    throw new InvalidOperationException(
+                        "Rummet är inte registrerat som upptaget.");
+                }
+            }
+
+            transaction.Commit();
+        }
+        catch
+        {
+            transaction.Rollback();
+            throw;
+        }
+    }
 }

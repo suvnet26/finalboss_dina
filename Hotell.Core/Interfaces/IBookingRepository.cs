@@ -19,4 +19,6 @@ public interface IBookingRepository
     void CancelBooking(int id);
 
     void CheckIn(int bookingId);
+
+    void CheckOut(int bookingId);
 }
