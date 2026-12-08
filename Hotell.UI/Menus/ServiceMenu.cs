@@ -48,7 +48,7 @@ public class ServiceMenu
                     break;
 
                 case "3":
-                    Console.WriteLine("Boka tjänst");
+                    BookService();
                     break;
 
                 case "4":
@@ -120,6 +120,133 @@ public class ServiceMenu
                 $"Start: {serviceBooking.StartTime:yyyy-MM-dd HH:mm} | " +
                 $"Slut: {serviceBooking.EndTime:yyyy-MM-dd HH:mm} | " +
                 $"Avbokad: {(serviceBooking.Cancelled || booking?.Cancelled == true ? "Ja" : "Nej")}");
+        }
+    }
+
+    private void BookService()
+    {
+        Console.WriteLine("=== Boka tjänst ===");
+
+        var bookings = _bookingRepository.GetAllBookings()
+            .FindAll(b => !b.Cancelled);
+
+        if (bookings.Count == 0)
+        {
+            Console.WriteLine("Inga bokningar hittades.");
+            return;
+        }
+
+        foreach (var booking in bookings)
+        {
+            Console.WriteLine(
+                $"Id: {booking.Id} | " +
+                $"Bokningskod: {booking.BookingCode}");
+        }
+
+        Console.Write("Ange bokningens Id: ");
+
+        if (!int.TryParse(Console.ReadLine(), out int bookingId))
+        {
+            Console.WriteLine("Felaktigt Id.");
+            return;
+        }
+
+        var selectedBooking = bookings.Find(b => b.Id == bookingId);
+
+        if (selectedBooking == null)
+        {
+            Console.WriteLine("Bokningen hittades inte eller är avbokad.");
+            return;
+        }
+
+        ShowServices();
+
+        Console.Write("Ange tjänstens Id: ");
+
+        if (!int.TryParse(Console.ReadLine(), out int serviceId))
+        {
+            Console.WriteLine("Felaktigt Id.");
+            return;
+        }
+
+        var service = _serviceRepository.GetServiceById(serviceId);
+
+        if (service == null)
+        {
+            Console.WriteLine("Tjänsten hittades inte.");
+            return;
+        }
+
+        Console.Write("Ange starttid (yyyy-MM-dd HH:mm): ");
+
+        if (!DateTime.TryParse(Console.ReadLine(), out DateTime startTime))
+        {
+            Console.WriteLine("Felaktigt datum eller tid.");
+            return;
+        }
+
+        if (startTime < DateTime.Now)
+        {
+            Console.WriteLine("Starttiden får inte vara i det förflutna.");
+            return;
+        }
+
+        DateTime endTime = startTime.AddMinutes(
+            service.DurationMinutes);
+
+        var serviceBookings =
+            _serviceBookingRepository.GetAllServiceBookings();
+
+        foreach (var existingBooking in serviceBookings)
+        {
+            if (existingBooking.ServiceId == serviceId &&
+                !existingBooking.Cancelled &&
+                existingBooking.StartTime < endTime &&
+                existingBooking.EndTime > startTime)
+            {
+                var hotelBooking = _bookingRepository.GetBookingById(
+                    existingBooking.BookingId);
+
+                if (hotelBooking != null && !hotelBooking.Cancelled)
+                {
+                    Console.WriteLine("Tjänsten är redan bokad under denna tid.");
+                    return;
+                }
+            }
+        }
+
+        Console.WriteLine($"Tjänst: {service.Name}");
+        Console.WriteLine($"Pris: {service.Price} kr");
+        Console.WriteLine($"Start: {startTime:yyyy-MM-dd HH:mm}");
+        Console.WriteLine($"Slut: {endTime:yyyy-MM-dd HH:mm}");
+
+        Console.Write("Vill du boka tjänsten? (j/n): ");
+
+        if (Console.ReadLine()?.ToLower() != "j")
+        {
+            Console.WriteLine("Bokningen avbröts.");
+            return;
+        }
+
+        var serviceBooking = new ServiceBooking
+        {
+            BookingId = bookingId,
+            ServiceId = serviceId,
+            StartTime = startTime,
+            EndTime = endTime,
+            Cancelled = false
+        };
+
+        try
+        {
+            _serviceBookingRepository.AddServiceBooking(serviceBooking);
+
+            Console.WriteLine("Tjänsten har bokats.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Det gick inte att boka tjänsten.");
+            Console.WriteLine(ex.Message);
         }
     }
 }
