@@ -42,6 +42,11 @@ var reviewMenu = new ReviewMenu(
     reviewRepository,
     bookingRepository);
 
+var serviceMenu = new ServiceMenu(
+    serviceRepository,
+    serviceBookingRepository,
+    bookingRepository);
+
 bool running = true;
 
 while (running)
@@ -91,8 +96,8 @@ while (running)
             continue;
 
         case "7":
-            Console.WriteLine("Hantera tjänster");
-            break;
+            serviceMenu.Show();
+            continue;
 
         case "0":
             running = false;

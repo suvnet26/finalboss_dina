@@ -1,0 +1,95 @@
+using Hotell.Core.Interface;
+using Hotell.Core.Models;
+
+namespace Hotell.UI.Menus;
+
+public class ServiceMenu
+{
+    private readonly IServiceRepository _serviceRepository;
+    private readonly IServiceBookingRepository _serviceBookingRepository;
+    private readonly IBookingRepository _bookingRepository;
+
+    public ServiceMenu(
+        IServiceRepository serviceRepository,
+        IServiceBookingRepository serviceBookingRepository,
+        IBookingRepository bookingRepository)
+    {
+        _serviceRepository = serviceRepository;
+        _serviceBookingRepository = serviceBookingRepository;
+        _bookingRepository = bookingRepository;
+    }
+
+    public void Show()
+    {
+        bool running = true;
+
+        while (running)
+        {
+            Console.Clear();
+
+            Console.WriteLine("=== Hantera tjänster ===");
+            Console.WriteLine("1. Visa alla tjänster");
+            Console.WriteLine("2. Visa bokade tjänster");
+            Console.WriteLine("3. Boka tjänst");
+            Console.WriteLine("4. Avboka tjänst");
+            Console.WriteLine("0. Tillbaka");
+            Console.Write("Välj ett alternativ: ");
+
+            string? choice = Console.ReadLine();
+
+            switch (choice)
+            {
+                case "1":
+                    ShowServices();
+                    break;
+
+                case "2":
+                    Console.WriteLine("Visa bokade tjänster");
+                    break;
+
+                case "3":
+                    Console.WriteLine("Boka tjänst");
+                    break;
+
+                case "4":
+                    Console.WriteLine("Avboka tjänst");
+                    break;
+
+                case "0":
+                    running = false;
+                    break;
+
+                default:
+                    Console.WriteLine("Fel val, försök igen.");
+                    break;
+            }
+
+            if (running)
+            {
+                Console.WriteLine("Tryck på Enter för att fortsätta.");
+                Console.ReadLine();
+            }
+        }
+    }
+
+    private void ShowServices()
+    {
+        var services = _serviceRepository.GetAllServices();
+
+        if (services.Count == 0)
+        {
+            Console.WriteLine("Inga tjänster hittades.");
+            return;
+        }
+
+        foreach (var service in services)
+        {
+            Console.WriteLine(
+                $"Id: {service.Id} | " +
+                $"Tjänst: {service.Name} | " +
+                $"Pris: {service.Price} kr | " +
+                $"Tid: {service.DurationMinutes} minuter | " +
+                $"Beskrivning: {service.Description}");
+        }
+    }
+}
