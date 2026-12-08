@@ -29,10 +29,12 @@ public class BookingRepository : IBookingRepository
 
         string sql = "SELECT * FROM Booking WHERE Id = @Id";
 
-        return connection.QueryFirstOrDefault<Booking>(sql, new { Id = id });
+        return connection.QueryFirstOrDefault<Booking>(
+            sql, new { Id = id });
     }
 
-    public List<Room> GetAvailableRooms(DateTime checkIn, DateTime checkOut)
+    public List<Room> GetAvailableRooms(
+        DateTime checkIn, DateTime checkOut)
     {
         using var connection = _database.CreateConnection();
 
@@ -49,16 +51,20 @@ public class BookingRepository : IBookingRepository
             ORDER BY RoomNumber
             """;
 
-        return connection.Query<Room>(sql, new
-        {
-            CheckIn = checkIn,
-            CheckOut = checkOut
-        }).ToList();
+        return connection.Query<Room>(
+            sql,
+            new
+            {
+                CheckIn = checkIn,
+                CheckOut = checkOut
+            }).ToList();
     }
 
-    public void AddBooking(Booking booking, List<RoomToBooking> rooms)
+    public void AddBooking(
+        Booking booking, List<RoomToBooking> rooms)
     {
         using var connection = _database.CreateConnection();
+
         connection.Open();
 
         using var transaction = connection.BeginTransaction();
@@ -75,7 +81,8 @@ public class BookingRepository : IBookingRepository
             connection.Execute(sql, booking, transaction);
 
             int bookingId = connection.QuerySingle<int>(
-                "SELECT LAST_INSERT_ID()", transaction: transaction);
+                "SELECT LAST_INSERT_ID()",
+                transaction: transaction);
 
             foreach (var room in rooms)
             {
@@ -130,8 +137,23 @@ public class BookingRepository : IBookingRepository
             UPDATE Booking
             SET Cancelled = TRUE
             WHERE Id = @Id
+            AND Cancelled = FALSE
+            AND Paid = FALSE
+            AND NOT EXISTS (
+                SELECT 1
+                FROM RoomToBooking
+                WHERE BookingId = @Id
+                AND ActualCheckInDate IS NOT NULL
+            )
             """;
 
-        connection.Execute(sql, new { Id = id });
+        int affectedRows = connection.Execute(
+            sql, new { Id = id });
+
+        if (affectedRows == 0)
+        {
+            throw new InvalidOperationException(
+                "Bokningen kan inte avbokas.");
+        }
     }
 }

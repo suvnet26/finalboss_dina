@@ -59,7 +59,7 @@ public class BookingMenu
                     break;
 
                 case "5":
-                    Console.WriteLine("Avboka bokning");
+                    CancelBooking();
                     break;
 
                 case "0":
@@ -397,6 +397,79 @@ public class BookingMenu
         catch (Exception ex)
         {
             Console.WriteLine("Det gick inte att registrera betalningen.");
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    private void CancelBooking()
+    {
+        Console.WriteLine("=== Avboka bokning ===");
+
+        var bookings = _bookingRepository.GetAllBookings();
+
+        var activeBookings = bookings.FindAll(
+            b => !b.Cancelled && !b.Paid);
+
+        if (activeBookings.Count == 0)
+        {
+            Console.WriteLine("Inga obetalda bokningar hittades.");
+            return;
+        }
+
+        foreach (var booking in activeBookings)
+        {
+            Console.WriteLine(
+                $"Id: {booking.Id} | " +
+                $"Bokningskod: {booking.BookingCode} | " +
+                $"Totalpris: {booking.TotalPrice} kr");
+        }
+
+        Console.Write("Ange bokningens Id: ");
+
+        if (!int.TryParse(Console.ReadLine(), out int id))
+        {
+            Console.WriteLine("Felaktigt Id.");
+            return;
+        }
+
+        var selectedBooking = _bookingRepository.GetBookingById(id);
+
+        if (selectedBooking == null)
+        {
+            Console.WriteLine("Bokningen hittades inte.");
+            return;
+        }
+
+        if (selectedBooking.Cancelled)
+        {
+            Console.WriteLine("Bokningen är redan avbokad.");
+            return;
+        }
+
+        if (selectedBooking.Paid)
+        {
+            Console.WriteLine("En betald bokning kan inte avbokas.");
+            return;
+        }
+
+        Console.WriteLine($"Bokningskod: {selectedBooking.BookingCode}");
+        Console.Write("Vill du avboka bokningen (j/n): ");
+
+        if (Console.ReadLine()?.ToLower() != "j")
+        {
+            Console.WriteLine("Bokningen har inte avbokats.");
+            return;
+        }
+
+        try
+        {
+            _bookingRepository.CancelBooking(id);
+
+            Console.WriteLine("Bokningen har avbokats.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Det gick inte att avboka bokningen.");
             Console.WriteLine(ex.Message);
         }
     }
