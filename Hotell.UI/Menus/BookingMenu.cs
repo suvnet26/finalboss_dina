@@ -55,7 +55,7 @@ public class BookingMenu
                     break;
 
                 case "4":
-                    Console.WriteLine("Registrera betalning");
+                    RegisterPayment();
                     break;
 
                 case "5":
@@ -322,6 +322,81 @@ public class BookingMenu
         catch (Exception ex)
         {
             Console.WriteLine("Det gick inte att skapa bokningen.");
+            Console.WriteLine(ex.Message);
+        }
+    }
+
+    private void RegisterPayment()
+    {
+        Console.WriteLine("=== Registrera betalning ===");
+
+        var bookings = _bookingRepository.GetAllBookings();
+
+        var unpaidBookings = bookings.FindAll(
+            b => !b.Paid && !b.Cancelled);
+
+        if (unpaidBookings.Count == 0)
+        {
+            Console.WriteLine("Inga obetalda bokningar hittades.");
+            return;
+        }
+
+        foreach (var booking in unpaidBookings)
+        {
+            Console.WriteLine(
+                $"Id: {booking.Id} | " +
+                $"Bokningskod: {booking.BookingCode} | " +
+                $"Totalpris: {booking.TotalPrice} kr");
+        }
+
+        Console.Write("Ange bokningens Id: ");
+
+        if (!int.TryParse(Console.ReadLine(), out int id))
+        {
+            Console.WriteLine("Felaktigt Id.");
+            return;
+        }
+
+        var selectedBooking = _bookingRepository.GetBookingById(id);
+
+        if (selectedBooking == null)
+        {
+            Console.WriteLine("Bokningen hittades inte.");
+            return;
+        }
+
+        if (selectedBooking.Cancelled)
+        {
+            Console.WriteLine("Bokningen är avbokad.");
+            return;
+        }
+
+        if (selectedBooking.Paid)
+        {
+            Console.WriteLine("Bokningen är redan betald.");
+            return;
+        }
+
+        Console.WriteLine($"Belopp: {selectedBooking.TotalPrice} kr");
+        Console.Write("Bekräfta betalningen (j/n): ");
+
+        if (Console.ReadLine()?.ToLower() != "j")
+        {
+            Console.WriteLine("Ingen betalning registrerades.");
+            return;
+        }
+
+        try
+        {
+            selectedBooking.Paid = true;
+
+            _bookingRepository.UpdateBooking(selectedBooking);
+
+            Console.WriteLine("Betalningen har registrerats.");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Det gick inte att registrera betalningen.");
             Console.WriteLine(ex.Message);
         }
     }
