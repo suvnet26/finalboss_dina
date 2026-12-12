@@ -56,8 +56,12 @@ public class BookingRepository : IBookingRepository
                 JOIN Booking
                     ON RoomToBooking.BookingId = Booking.Id
                 WHERE Booking.Cancelled = FALSE
-                AND RoomToBooking.PlannedCheckInDate < @CheckOut
-                AND RoomToBooking.PlannedCheckOutDate > @CheckIn
+                AND RoomToBooking.ActualCheckOutDate IS NULL
+                AND (
+                    (RoomToBooking.PlannedCheckInDate < @CheckOut
+                    AND RoomToBooking.PlannedCheckOutDate > @CheckIn)
+                    OR RoomToBooking.ActualCheckInDate IS NOT NULL
+                )
             )
             ORDER BY RoomNumber
             """;
