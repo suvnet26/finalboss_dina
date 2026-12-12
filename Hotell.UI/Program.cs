@@ -33,7 +33,8 @@ var customerMenu = new CustomerMenu(customerRepository);
 var bookingMenu = new BookingMenu(
     bookingRepository,
     customerRepository,
-    staffRepository);
+    staffRepository,
+    roomRepository);
 
 var checkInMenu = new CheckInMenu(bookingRepository);
 var checkOutMenu = new CheckOutMenu(bookingRepository);

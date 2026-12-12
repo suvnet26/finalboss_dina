@@ -9,16 +9,19 @@ public class BookingMenu
     private readonly IBookingRepository _bookingRepository;
     private readonly ICustomerRepository _customerRepository;
     private readonly IStaffRepository _staffRepository;
+    private readonly IRoomRepository _roomRepository;
     private readonly BookingService _bookingService = new BookingService();
 
     public BookingMenu(
         IBookingRepository bookingRepository,
         ICustomerRepository customerRepository,
-        IStaffRepository staffRepository)
+        IStaffRepository staffRepository,
+        IRoomRepository roomRepository)
     {
         _bookingRepository = bookingRepository;
         _customerRepository = customerRepository;
         _staffRepository = staffRepository;
+        _roomRepository = roomRepository;
     }
 
     public void Show()
@@ -89,15 +92,46 @@ public class BookingMenu
             return;
         }
 
+        Console.WriteLine("=== Alla bokningar ===");
+
         foreach (var booking in bookings)
         {
-            Console.WriteLine(
-                $"Id: {booking.Id} | " +
-                $"Bokningskod: {booking.BookingCode} | " +
-                $"Totalpris: {booking.TotalPrice} kr | " +
-                $"Betald: {(booking.Paid ? "Ja" : "Nej")} | " +
-                $"Avbokad: {(booking.Cancelled ? "Ja" : "Nej")}");
+            var customer = _customerRepository.GetCustomerById(
+                booking.CustomerId);
+
+            var rooms = _bookingRepository.GetRoomsByBookingId(
+                booking.Id);
+
+            Console.WriteLine("------------------------------");
+            Console.WriteLine($"Id: {booking.Id}");
+            Console.WriteLine($"Bokningskod: {booking.BookingCode}");
+            Console.WriteLine($"Kund: {customer?.Name ?? "Okänd kund"}");
+
+            foreach (var roomBooking in rooms)
+            {
+                var room = _roomRepository.GetRoomById(
+                    roomBooking.RoomId);
+
+                Console.WriteLine($"Rum: {room?.RoomNumber}");
+                Console.WriteLine(
+                    $"Planerad incheckning: {roomBooking.PlannedCheckInDate:yyyy-MM-dd HH:mm}");
+
+                Console.WriteLine(
+                    $"Planerad utcheckning: {roomBooking.PlannedCheckOutDate:yyyy-MM-dd HH:mm}");
+
+                Console.WriteLine(
+                    $"Faktisk incheckning: {roomBooking.ActualCheckInDate?.ToString("yyyy-MM-dd HH:mm") ?? "-"}");
+
+                Console.WriteLine(
+                    $"Faktisk utcheckning: {roomBooking.ActualCheckOutDate?.ToString("yyyy-MM-dd HH:mm") ?? "-"}");
+            }
+
+            Console.WriteLine($"Totalpris: {booking.TotalPrice} kr");
+            Console.WriteLine($"Betald: {(booking.Paid ? "Ja" : "Nej")}");
+            Console.WriteLine($"Avbokad: {(booking.Cancelled ? "Ja" : "Nej")}");
         }
+
+        Console.WriteLine("------------------------------");
     }
 
     private void ShowAvailableRooms()
