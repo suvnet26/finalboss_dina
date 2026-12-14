@@ -134,30 +134,55 @@ public class BookingMenu
         Console.WriteLine("------------------------------");
     }
 
-    private void ShowAvailableRooms()
+    private bool TryReadBookingDates(
+        out DateTime checkIn,
+        out DateTime checkOut,
+        bool allowPastDates)
     {
+        checkIn = default;
+        checkOut = default;
+
         Console.Write("Ange incheckningsdatum (ÅÅÅÅ-MM-DD): ");
 
-        if (!DateTime.TryParse(Console.ReadLine(), out DateTime checkIn))
+        if (!DateTime.TryParse(Console.ReadLine(), out checkIn))
         {
             Console.WriteLine("Felaktigt datum.");
-            return;
+            return false;
         }
 
         Console.Write("Ange utcheckningsdatum (ÅÅÅÅ-MM-DD): ");
 
-        if (!DateTime.TryParse(Console.ReadLine(), out DateTime checkOut))
+        if (!DateTime.TryParse(Console.ReadLine(), out checkOut))
         {
             Console.WriteLine("Felaktigt datum.");
-            return;
+            return false;
         }
 
         checkIn = checkIn.Date.AddHours(14);
         checkOut = checkOut.Date.AddHours(11);
 
+        if (!allowPastDates && checkIn.Date < DateTime.Today)
+        {
+            Console.WriteLine("Incheckningsdatum får inte vara i det förflutna.");
+            return false;
+        }
+
         if (!_bookingService.IsValidBookingDates(checkIn, checkOut))
         {
             Console.WriteLine("Utcheckningsdatum måste vara efter incheckningsdatum.");
+            return false;
+        }
+
+        return true;
+    }
+
+    private void ShowAvailableRooms()
+    {
+        if (!TryReadBookingDates(
+            out DateTime checkIn,
+            out DateTime checkOut,
+            true))
+        {
             return;
         }
 
@@ -207,34 +232,11 @@ public class BookingMenu
             return;
         }
 
-        Console.Write("Ange incheckningsdatum (ÅÅÅÅ-MM-DD): ");
-
-        if (!DateTime.TryParse(Console.ReadLine(), out DateTime checkIn))
+        if (!TryReadBookingDates(
+            out DateTime checkIn,
+            out DateTime checkOut,
+            false))
         {
-            Console.WriteLine("Felaktigt datum.");
-            return;
-        }
-
-        Console.Write("Ange utcheckningsdatum (ÅÅÅÅ-MM-DD): ");
-
-        if (!DateTime.TryParse(Console.ReadLine(), out DateTime checkOut))
-        {
-            Console.WriteLine("Felaktigt datum.");
-            return;
-        }
-
-        checkIn = checkIn.Date.AddHours(14);
-        checkOut = checkOut.Date.AddHours(11);
-
-        if (checkIn.Date < DateTime.Today)
-        {
-            Console.WriteLine("Incheckningsdatum får inte vara i det förflutna.");
-            return;
-        }
-
-        if (!_bookingService.IsValidBookingDates(checkIn, checkOut))
-        {
-            Console.WriteLine("Utcheckningsdatum måste vara efter incheckningsdatum.");
             return;
         }
 
