@@ -1,4 +1,4 @@
- Reflektion efter Code Review – Dina
+ Reflektion efter Code Review
 
 1. Vad var den viktigaste feedbacken du fick?
 
